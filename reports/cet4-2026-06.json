@@ -1,0 +1,250 @@
+{
+  "date": "2026-12-01",
+  "base_commit": "90f0b1db2f91ded61ea69d7b17e76bee12f09289",
+  "papers": {
+    "2026-06-CET4-1": {
+      "paper_url": "https://english-exam.lazynote.cn/cet4/paper/2026-06-1/",
+      "independent_answer_reference": "https://eol.nju.edu.cn/cet4/papers/202606-1.html",
+      "import_recipe": "papers/2026-06-CET4-1.json",
+      "visible_questions": 55,
+      "stored_questions": 55,
+      "listening_groups": 8,
+      "independent_keys_matched": 55,
+      "practice_submissions_graded_correctly": 55,
+      "audio_range_status": 206,
+      "assets": {
+        "data/2026-06-CET4-1.pdf": {
+          "source_url": "https://downloads.lazynote.cn/cet4/2026-06-1/%E8%8B%B1%E8%AF%AD%E5%9B%9B%E7%BA%A72026%E5%B9%B46%E6%9C%88%E7%AC%AC1%E5%A5%97%E7%9C%9F%E9%A2%98%EF%BC%88%E6%95%B4%E5%8D%B7%EF%BC%89.pdf",
+          "pages": 11,
+          "sha256": "d26df669e7a22dcc7f671023c4107bef21e99c171885e8bbcb699e75f90f6e7a"
+        },
+        "data/answers/2026-06-CET4-1.pdf": {
+          "source_url": "https://downloads.lazynote.cn/cet4/2026-06-1/%E8%8B%B1%E8%AF%AD%E5%9B%9B%E7%BA%A72026%E5%B9%B46%E6%9C%88%E7%AC%AC1%E5%A5%97%E7%9C%9F%E9%A2%98%E5%8F%8A%E7%AD%94%E6%A1%88%E8%A7%A3%E6%9E%90%EF%BC%88%E6%95%B4%E5%8D%B7%EF%BC%89.pdf",
+          "pages": 114,
+          "sha256": "3184b30e08364dea2074b9aca190829ac6d4604c931c908024f03299f1b071d5"
+        },
+        "data/audio/2026-06-CET4-1.mp3": {
+          "sha256": "020e3a99b9f1c5f721cfc1567ba2e75e074f92fde8d71c50578b4426b82938ae",
+          "source_page": "https://www.yingyuzhenti.com/cet-4/papers/39/listening",
+          "archived_mp3_url": "https://raw.githubusercontent.com/ShepiTT/CET_practice_questions/903d381e680a0d67159f90c160a9af960b007238/data/audio/2026-06-CET4-1.mp3",
+          "parts": [
+            {
+              "first_question": 1,
+              "start_seconds": 0,
+              "source_url": "https://www.yingyuzhenti.com/cet-audio/cet4_2026_06_1/fa0497f86a1784e8c4b5.mp3",
+              "duration_seconds": 91.944,
+              "sha256": "711bf5e9e88815acc7deb216457254e779a3710706f7ce33ed74bc4573049102"
+            },
+            {
+              "first_question": 3,
+              "start_seconds": 91.944,
+              "source_url": "https://www.yingyuzhenti.com/cet-audio/cet4_2026_06_1/69a1673071182e464b85.mp3",
+              "duration_seconds": 96.12,
+              "sha256": "da88c6c822a078171fe72f10e3cd7c3671791f0147a7f6fb693da61a87f2c793"
+            },
+            {
+              "first_question": 5,
+              "start_seconds": 188.064,
+              "source_url": "https://www.yingyuzhenti.com/cet-audio/cet4_2026_06_1/62557fa5cf3dec392148.mp3",
+              "duration_seconds": 130.5,
+              "sha256": "c7caa57161fdc3112a29783e8298067ee895d2bb6fd1210fbdbb9b931f32e5a5"
+            },
+            {
+              "first_question": 8,
+              "start_seconds": 318.564,
+              "source_url": "https://www.yingyuzhenti.com/cet-audio/cet4_2026_06_1/55fdefeb96edc13964c1.mp3",
+              "duration_seconds": 188.244,
+              "sha256": "510bf0015056943f38db1ff7f28455fb11de731655e9908ec3c4aa12a10d416b"
+            },
+            {
+              "first_question": 12,
+              "start_seconds": 506.808,
+              "source_url": "https://www.yingyuzhenti.com/cet-audio/cet4_2026_06_1/112db2ebe4089f935be4.mp3",
+              "duration_seconds": 177.552,
+              "sha256": "ca1336bde35954def6ee47550fbf989da8de47a9bb82a8f9cc060cecbb0128e7"
+            },
+            {
+              "first_question": 16,
+              "start_seconds": 684.36,
+              "source_url": "https://www.yingyuzhenti.com/cet-audio/cet4_2026_06_1/8d15d2617f2c309c3f5c.mp3",
+              "duration_seconds": 150.444,
+              "sha256": "9f4a648f94449994a5419aa0f211109ad801628373cd2389db507e587b256468"
+            },
+            {
+              "first_question": 19,
+              "start_seconds": 834.804,
+              "source_url": "https://www.yingyuzhenti.com/cet-audio/cet4_2026_06_1/581b28b6cb049ec45a2b.mp3",
+              "duration_seconds": 148.392,
+              "sha256": "ac96e6217742acf5e6efefdf970a8e920387194a8e6f758d6aa6e78052135238"
+            },
+            {
+              "first_question": 22,
+              "start_seconds": 983.196,
+              "source_url": "https://www.yingyuzhenti.com/cet-audio/cet4_2026_06_1/3819589327a895f0040e.mp3",
+              "duration_seconds": 162.288,
+              "sha256": "c4e7a1bc815dc89242574c29291ed44e306222d4b45dc2396276b430ce34128f"
+            }
+          ]
+        }
+      }
+    },
+    "2026-06-CET4-2": {
+      "paper_url": "https://english-exam.lazynote.cn/cet4/paper/2026-06-2/",
+      "independent_answer_reference": "https://eol.nju.edu.cn/cet4/papers/202606-2.html",
+      "import_recipe": "papers/2026-06-CET4-2.json",
+      "visible_questions": 55,
+      "stored_questions": 55,
+      "listening_groups": 8,
+      "independent_keys_matched": 55,
+      "practice_submissions_graded_correctly": 55,
+      "audio_range_status": 206,
+      "assets": {
+        "data/2026-06-CET4-2.pdf": {
+          "source_url": "https://downloads.lazynote.cn/cet4/2026-06-2/%E8%8B%B1%E8%AF%AD%E5%9B%9B%E7%BA%A72026%E5%B9%B46%E6%9C%88%E7%AC%AC2%E5%A5%97%E7%9C%9F%E9%A2%98%EF%BC%88%E6%95%B4%E5%8D%B7%EF%BC%89.pdf",
+          "pages": 11,
+          "sha256": "75237b2355cf8ebf9b6286f9f144d6fe424e7b59a8eee88feeca44da5b5e4ce7"
+        },
+        "data/answers/2026-06-CET4-2.pdf": {
+          "source_url": "https://downloads.lazynote.cn/cet4/2026-06-2/%E8%8B%B1%E8%AF%AD%E5%9B%9B%E7%BA%A72026%E5%B9%B46%E6%9C%88%E7%AC%AC2%E5%A5%97%E7%9C%9F%E9%A2%98%E5%8F%8A%E7%AD%94%E6%A1%88%E8%A7%A3%E6%9E%90%EF%BC%88%E6%95%B4%E5%8D%B7%EF%BC%89.pdf",
+          "pages": 115,
+          "sha256": "4653ab46a08ae0af69d2a12ff576c5b26e1a078e7335c70e6cccd66dc67b0c8b"
+        },
+        "data/audio/2026-06-CET4-2.mp3": {
+          "sha256": "dbc35265cce863e09f6b663434236a3b0a350d4c21eddb1f47b922abe54f0ed4",
+          "source_page": "https://www.yingyuzhenti.com/cet-4/papers/40/listening",
+          "archived_mp3_url": "https://raw.githubusercontent.com/ShepiTT/CET_practice_questions/903d381e680a0d67159f90c160a9af960b007238/data/audio/2026-06-CET4-2.mp3",
+          "parts": [
+            {
+              "first_question": 1,
+              "start_seconds": 0,
+              "source_url": "https://www.yingyuzhenti.com/cet-audio/cet4_2026_06_2/8462976eac69a3aa643d.mp3",
+              "duration_seconds": 92.52,
+              "sha256": "8f97be918f105a985407a9a9fcf252ee856650fc28c6a20c9bcfd0b0e3679c39"
+            },
+            {
+              "first_question": 3,
+              "start_seconds": 92.52,
+              "source_url": "https://www.yingyuzhenti.com/cet-audio/cet4_2026_06_2/85930f3695992a4ab612.mp3",
+              "duration_seconds": 88.524,
+              "sha256": "f3ae1f0f9c3390c8dfef94e44340f5b837469b4c3aacab6a2b5c8e4b20fb3967"
+            },
+            {
+              "first_question": 5,
+              "start_seconds": 181.044,
+              "source_url": "https://www.yingyuzhenti.com/cet-audio/cet4_2026_06_2/c7d78e09b2d449e066d2.mp3",
+              "duration_seconds": 119.052,
+              "sha256": "ab90e35d1a91a2732f336eb15dbe2ac93670c1f72f16512f366247aa3c27277f"
+            },
+            {
+              "first_question": 8,
+              "start_seconds": 300.096,
+              "source_url": "https://www.yingyuzhenti.com/cet-audio/cet4_2026_06_2/3734d69f3be1ebe4be12.mp3",
+              "duration_seconds": 159.804,
+              "sha256": "0ee4d29fc4582cbf06bdc0af35b08ce89b85da7da44574a87696c588c8928e00"
+            },
+            {
+              "first_question": 12,
+              "start_seconds": 459.9,
+              "source_url": "https://www.yingyuzhenti.com/cet-audio/cet4_2026_06_2/c4ceb5b0206a77192a57.mp3",
+              "duration_seconds": 147.888,
+              "sha256": "567d31141042ccb4d7bee3790f282fab007a2b7a1a6f44efdcd464c2f238efb6"
+            },
+            {
+              "first_question": 16,
+              "start_seconds": 607.788,
+              "source_url": "https://www.yingyuzhenti.com/cet-audio/cet4_2026_06_2/ad38d6a1c1e8c63fb576.mp3",
+              "duration_seconds": 147.816,
+              "sha256": "5e9847b085731985cafa7c6e73d84a3b4f80c68f7ba7dda63dbed4ecc3c8e3a3"
+            },
+            {
+              "first_question": 19,
+              "start_seconds": 755.604,
+              "source_url": "https://www.yingyuzhenti.com/cet-audio/cet4_2026_06_2/55fe3ea438131f3abe8b.mp3",
+              "duration_seconds": 137.988,
+              "sha256": "7a621e8d653031ecc18aae4781ccfe20279f5e3939c858e78604a7ba7c1e6249"
+            },
+            {
+              "first_question": 22,
+              "start_seconds": 893.592,
+              "source_url": "https://www.yingyuzhenti.com/cet-audio/cet4_2026_06_2/5bc29489f283cf944c4a.mp3",
+              "duration_seconds": 164.016,
+              "sha256": "7b2406b0b71e7f6b78b34eb949a62051c32094a69b571ff1bfa1d7d3c36bb209"
+            }
+          ]
+        }
+      }
+    },
+    "2026-06-CET4-3": {
+      "paper_url": "https://english-exam.lazynote.cn/cet4/paper/2026-06-3/",
+      "independent_answer_reference": "https://eol.nju.edu.cn/cet4/papers/202606-3.html",
+      "import_recipe": "papers/2026-06-CET4-3.json",
+      "visible_questions": 55,
+      "stored_questions": 30,
+      "listening_groups": 8,
+      "independent_keys_matched": 55,
+      "practice_submissions_graded_correctly": 55,
+      "audio_range_status": 206,
+      "assets": {
+        "data/2026-06-CET4-3.pdf": {
+          "source_url": "https://downloads.lazynote.cn/cet4/2026-06-3/%E8%8B%B1%E8%AF%AD%E5%9B%9B%E7%BA%A72026%E5%B9%B46%E6%9C%88%E7%AC%AC3%E5%A5%97%E7%9C%9F%E9%A2%98%EF%BC%88%E6%95%B4%E5%8D%B7%EF%BC%89.pdf",
+          "pages": 7,
+          "sha256": "1afd0a87e627bde63de49132249074acf60cef72031d46de45c71a20c502a80d"
+        },
+        "data/answers/2026-06-CET4-3.pdf": {
+          "source_url": "https://downloads.lazynote.cn/cet4/2026-06-3/%E8%8B%B1%E8%AF%AD%E5%9B%9B%E7%BA%A72026%E5%B9%B46%E6%9C%88%E7%AC%AC3%E5%A5%97%E7%9C%9F%E9%A2%98%E5%8F%8A%E7%AD%94%E6%A1%88%E8%A7%A3%E6%9E%90%EF%BC%88%E6%95%B4%E5%8D%B7%EF%BC%89.pdf",
+          "pages": 67,
+          "sha256": "66f5b15a814cc3f7c439535e9b665bd532fb4f435d015ab909cb3ce47a9bc427"
+        },
+        "data/audio/2026-06-CET4-3.mp3": {
+          "sha256": "020e3a99b9f1c5f721cfc1567ba2e75e074f92fde8d71c50578b4426b82938ae",
+          "shared_from": "2026-06-CET4-1.pdf",
+          "omission_notice_pdf_page": 1
+        }
+      }
+    }
+  },
+  "audio_preparation": {
+    "method": "For each independent paper, remux the eight published MP3 segments in question order without re-encoding. The recipe downloads the archived result at an immutable Git revision. Each segment opening was located in the finished recording using word timestamps and compared with the paper transcript.",
+    "reproduce": "Create parts.txt with a file line for each downloaded MP3 and a duration line using duration_seconds from the manifest. Run the command from the directory containing the clips and parts.txt.",
+    "command": "ffmpeg -f concat -safe 0 -i parts.txt -map 0:a:0 -c:a copy -map_metadata -1 -fflags +bitexact -write_xing 1 audio.mp3",
+    "ffmpeg_version": "9.0.2"
+  },
+  "database": {
+    "before": {
+      "question": 5149,
+      "question_group": 1087,
+      "option": 27348,
+      "wrong_question": 0,
+      "user_history": 0
+    },
+    "after": {
+      "question": 5289,
+      "question_group": 1115,
+      "option": 28118,
+      "wrong_question": 0,
+      "user_history": 0
+    },
+    "seed_sha256": "eae5949f00a8cd09ddef0d89d8e87e56bff27bf81d22b41a8beb15e22e92ce00"
+  },
+  "verification": {
+    "source_pdf_keys_checked": 140,
+    "visible_answer_keys_independently_matched": 165,
+    "practice_submissions_on_disposable_copy": 165,
+    "previous_rows_preserved": true,
+    "sqlite_integrity_check": "ok",
+    "sqlite_foreign_key_violations": 0,
+    "upgrade_preserved_history_and_wrong_answers": true,
+    "repeat_imports_added_rows_or_files": false,
+    "shared_listening_http": {
+      "omitted_papers_resolved_for_practice": 11,
+      "displayed_listening_positions": 275,
+      "previous_missing_display_positions_covered": 75,
+      "remaining_display_listening_gaps": 0,
+      "source_group_count": 80,
+      "original_variant_option_orders_restored": 0,
+      "database_unchanged_by_readback": true,
+      "learner_records_unchanged": true
+    },
+    "pytest_passed": 387
+  }
+}

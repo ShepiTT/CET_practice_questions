@@ -142,19 +142,22 @@ def test_copy_failure_undoes_new_media_and_rows(tmp_path, library, candidate, mo
         assert conn.execute('SELECT count(*) FROM question').fetchone() == (1,)
 
 
-def test_recipe_fetches_only_missing_materials_for_the_named_session(tmp_path, monkeypatch):
+@pytest.mark.parametrize('numbered', [False, True])
+def test_recipe_fetches_only_missing_materials_for_the_named_session(tmp_path, monkeypatch, numbered):
     urls = import_paper.importer.source_urls('2024-09-CET4-3.pdf')
+    reading = urls['reading1'].rstrip('/') + '-1/' if numbered else urls['reading1']
     files = []
 
     def fetch(path, url):
         files.append((path.relative_to(tmp_path).as_posix(), url))
         if path.name == 'source.html':
-            path.write_text('<a href="真题（整卷）.pdf"></a><a href="真题及答案解析（整卷）.pdf"></a>')
+            path.write_text(f'<a href="{reading}"></a><a href="真题（整卷）.pdf"></a><a href="真题及答案解析（整卷）.pdf"></a>')
 
     monkeypatch.setattr(import_paper, 'fetch_file', fetch)
     import_paper.fetch_lazynote(tmp_path, '2024-09-CET4-3.pdf', {'shared_from': '2024-09-CET4-1.pdf'})
     assert files[0] == ('source.html', urls['paper'])
     assert ('sections/matching.html', urls['matching']) in files
+    assert ('sections/reading1.html', reading) in files
     assert {name for name, _ in files} == {'source.html', 'test.pdf', 'answers.pdf', 'sections/cloze.html',
                                             'sections/matching.html', 'sections/reading1.html', 'sections/reading2.html'}
 

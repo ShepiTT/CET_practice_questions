@@ -25,7 +25,7 @@ from pathlib import Path
 import re
 import sqlite3
 from string import ascii_uppercase
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 import unicodedata
 
 from lxml import html
@@ -152,6 +152,8 @@ class PdfEvidence:
         for marker in re.finditer('【题目】', self.text):
             tail = self.text[marker.end():]
             stem = compact(re.split(r'【|\n\d{1,2}\.\s*A\)', tail, maxsplit=1)[0])
+            # In multi-column PDFs the next group instruction can follow the question.
+            stem = re.split(r'(?<=\?)\s+Questions? \d+(?: (?:and|to) \d+)? (?:is|are) based on ', stem, maxsplit=1)[0]
             if not stem.endswith('?'):
                 raise ValueError('Incomplete PDF listening question stem')
             self.stems.append({'content': stem, 'page': bisect.bisect_right(self.offsets, marker.start())})
@@ -216,6 +218,13 @@ def source_urls(source_file):
     return urls
 
 
+def reading_url(urls, page):
+    # The publisher uses both part3-section-c and part3-section-c-1 for passage one.
+    numbered = urls['reading1'].rstrip('/') + '-1/'
+    links = {urljoin(urls['paper'], link) for link in page.xpath('//a/@href')}
+    return numbered if numbered in links else urls['reading1']
+
+
 def build_candidate(paper_html=DEFAULT_CACHE / 'source.html',
                     answers_pdf=DEFAULT_CACHE / '2026-06-CET6-1-answers.pdf',
                     sections_dir=DEFAULT_CACHE / 'import-source-sections',
@@ -225,6 +234,7 @@ def build_candidate(paper_html=DEFAULT_CACHE / 'source.html',
     source_url = urls['paper']
     paper_html, answers_pdf, sections_dir = map(Path, (paper_html, answers_pdf, sections_dir))
     source = html.fromstring(paper_html.read_text(encoding='utf-8'))
+    urls['reading1'] = reading_url(urls, source)
     modules = {name: html.fromstring((sections_dir / f'{name}.html').read_text(encoding='utf-8'))
                for name in MODULE_SLUGS if name != 'listening' or not shared_from}
     # A cached module from another exam must never be silently accepted.
@@ -300,7 +310,14 @@ def build_candidate(paper_html=DEFAULT_CACHE / 'source.html',
         if paragraph_ids != [f'p-{numbers[0]}-{n}' for n in range(1, len(paras) + 1)]:
             raise ValueError('Transcript paragraph numbers are incomplete')
         transcript_parts = [paragraph(node) for node in paras]
-        pages = sorted({page for part in transcript_parts for page in pdf.corroborate(part)})
+        pages = set()
+        for index, part in enumerate(transcript_parts):
+            excerpt = part
+            if len(norm(part)) < 12:
+                # Corroborate brief dialogue turns together with adjacent speech.
+                excerpt = ' '.join(transcript_parts[max(0, index - 1):index + 2])
+            pages.update(pdf.corroborate(excerpt))
+        pages = sorted(pages)
         if audio_starts is None:
             start = float(one(piece.xpath('.//*[@data-listen-seek]'), 'audio start (or supply audio_starts)').get('data-listen-seek'))
         else:
@@ -348,8 +365,9 @@ def build_candidate(paper_html=DEFAULT_CACHE / 'source.html',
                    'passage': '\n\n'.join(f'{node.get("data-pdh-letter")}) {compact(node.text_content())}' for node in matching),
                    'audio_start': None, 'transcript': None,
                    'questions': [question(n, 'matching', 'matching') for n in range(36, 46)]})
-    for first, module, pattern in [(46, 'reading1', r'p-part3-section-c-\d+'),
-                                    (51, 'reading2', r'p-part3-section-c-2-\d+')]:
+    for first, module in [(46, 'reading1'), (51, 'reading2')]:
+        slug = urlsplit(urls[module]).path.strip('/').split('/')[-1]
+        pattern = rf'p-{re.escape(slug)}-\d+'
         paragraphs = [node for node in source.xpath('//*[@id]') if re.fullmatch(pattern, node.get('id', ''))]
         if not paragraphs:
             raise ValueError('Reading passage is empty')

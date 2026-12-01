@@ -103,6 +103,16 @@
       ],
       "question_rows_sha256": "4bb9897db1ae1c8a4162b28baf6f0764a17cbe6e80a628c0e16f8a920392981b",
       "option_rows_sha256": "8762d01db5ef35c9716af005d84f03b158f495bac9e5362f04b9177ec2873b77"
+    },
+    "2026-06-CET4-3.pdf": {
+      "source_file": "2026-06-CET4-1.pdf",
+      "audio_sha256": "020e3a99b9f1c5f721cfc1567ba2e75e074f92fde8d71c50578b4426b82938ae",
+      "omission_pdf_sha256": "1afd0a87e627bde63de49132249074acf60cef72031d46de45c71a20c502a80d",
+      "omission_pages": [
+        1
+      ],
+      "question_rows_sha256": "b709bf8a70072f10846eb7e1d3b0d5d3d9b29594500e0fc59dce01b2f4601828",
+      "option_rows_sha256": "2583ea07e27c277f3f425f663d1746b733e752e280021da95325a32ab8f58fc5"
     }
   }
 }

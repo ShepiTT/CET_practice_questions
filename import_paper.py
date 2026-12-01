@@ -62,6 +62,7 @@ def fetch_lazynote(bundle, filename, config):
     urls = importer.source_urls(filename)
     fetch_file(bundle/'source.html', urls['paper'])
     page = html.fromstring((bundle/'source.html').read_text(encoding='utf-8'))
+    urls['reading1'] = importer.reading_url(urls, page)
     links = {urljoin(urls['paper'], link) for link in page.xpath('//a/@href')}
     for name, ending in [('test.pdf', '真题（整卷）.pdf'), ('answers.pdf', '真题及答案解析（整卷）.pdf')]:
         if not (bundle/name).is_file():

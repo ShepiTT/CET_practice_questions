@@ -210,6 +210,7 @@ def test_answer_parser_requires_unique_complete_1_to_55():
 def test_pdf_parser_uses_real_stems_and_corroborates_across_page_header(monkeypatch):
     import pymupdf
     first = '\n'.join(f'【题目】What does source question {n} ask?\n{n}. A) A choice.\n【答案】A' for n in range(1, 26))
+    first = first.replace('question 3 ask?', 'question 3 ask? Questions 3 and 4 are based on the news report you have just heard.')
     second = '\n'.join('【答案】A' for n in range(26, 56))
     first += '\nA paragraph starts with a sufficiently long original recording phrase, so\nQuestions 22 to 25 are based on the recording you have just heard.\n'
     second = 'we can read the remainder after the page break.\n' + second
@@ -225,6 +226,7 @@ def test_pdf_parser_uses_real_stems_and_corroborates_across_page_header(monkeypa
     monkeypatch.setattr(pymupdf, 'open', lambda path: Doc([Page(first), Page(second)]))
     pdf = importer.PdfEvidence('unused.pdf')
     assert len(pdf.stems) == 25
+    assert pdf.stems[2]['content'] == 'What does source question 3 ask?'
     assert pdf.stems[24] == {'content': 'What does source question 25 ask?', 'page': 1}
     assert len(pdf.keys) == 55
     pdf.corroborate('A paragraph starts with a sufficiently long original recording phrase, so we can read the remainder after the page break.')
