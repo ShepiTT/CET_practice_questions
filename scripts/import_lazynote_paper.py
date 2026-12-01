@@ -15,6 +15,7 @@ and idempotent. An occupied source with different/partial data is rejected.
 
 import argparse
 import bisect
+from contextlib import nullcontext
 from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
@@ -23,6 +24,8 @@ import math
 from pathlib import Path
 import re
 import sqlite3
+from string import ascii_uppercase
+from urllib.parse import urlsplit
 import unicodedata
 
 from lxml import html
@@ -30,6 +33,7 @@ from lxml import html
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CACHE = ROOT / '.cache/cet-202606-review'
+PAPER_FILE = re.compile(r'(\d{4})-(0[1-9]|1[0-2])-(CET[46])-([123]|2-3)\.pdf')
 TABLES = ('question_group', 'question', 'option', 'user_history', 'wrong_question')
 GROUP_FIELDS = ('title', 'passage', 'group_type', 'audio_start', 'transcript')
 QUESTION_FIELDS = ('section', 'content', 'q_number', 'correct_answer', 'explanation')
@@ -48,7 +52,8 @@ def digest(value):
 
 
 def content_digest(candidate):
-    return digest({key: candidate[key] for key in ('schema', 'source_file', 'source_url', 'groups', 'evidence')})
+    fields = ('schema', 'source_file', 'source_url', 'groups', 'evidence', 'shared_from', 'format')
+    return digest({key: candidate[key] for key in fields if key in candidate})
 
 
 def compact(value):
@@ -113,7 +118,7 @@ def options_from(node):
     return dict(choices)
 
 
-def answer_keys(root):
+def answer_keys(root, *, shared=False):
     result = {}
     for cell in root.xpath('//*[contains(concat(" ",normalize-space(@class)," ")," wp-answers__cell ")]'):
         for number, letter in re.findall(r'\b(\d{1,2})\s+([A-Z])\b', cell.text_content()):
@@ -121,13 +126,13 @@ def answer_keys(root):
             if number in result:
                 raise ValueError(f'Duplicate answer number {number}')
             result[number] = letter
-    if set(result) != set(range(1, 56)):
+    if set(result) != set(range(1, 56)) and not (shared and set(result) == set(range(26, 56))):
         raise ValueError('Reference keys must contain exactly questions 1-55')
     return result
 
 
 class PdfEvidence:
-    def __init__(self, path):
+    def __init__(self, path, *, shared=False):
         import pymupdf
         with pymupdf.open(path) as doc:
             self.pages = [page.get_text() for page in doc]
@@ -150,12 +155,13 @@ class PdfEvidence:
             if not stem.endswith('?'):
                 raise ValueError('Incomplete PDF listening question stem')
             self.stems.append({'content': stem, 'page': bisect.bisect_right(self.offsets, marker.start())})
-        if len(self.stems) != 25:
-            raise ValueError('Answer PDF must contain 25 real listening question stems')
+        if len(self.stems) != (0 if shared else 25):
+            raise ValueError('Listening question stems in the answer PDF disagree with the paper layout')
         answer_letters = re.findall(r'【答案】\s*([A-Z])', self.text)
-        if len(answer_letters) != 55:
-            raise ValueError('Answer PDF must contain exactly 55 answer markers')
-        self.keys = dict(enumerate(answer_letters, 1))
+        first = 26 if shared else 1
+        if len(answer_letters) != 56 - first:
+            raise ValueError(f'Answer PDF must contain exactly the answers for questions {first}–55')
+        self.keys = dict(enumerate(answer_letters, first))
 
     def corroborate(self, text):
         needle = norm(text)
@@ -169,7 +175,7 @@ class PdfEvidence:
 def analysis_from(unit, expected_answer):
     analysis = one(select_class(unit, 'rp-ana'), f'analysis of {unit.get("id")}')
     raw_answer = compact(one(select_class(analysis, 'rp-ans'), 'module answer').text_content())
-    if not re.match(rf'^{re.escape(expected_answer)}(?:$|[)\s])', raw_answer):
+    if not re.match(rf'^{re.escape(expected_answer)}(?:$|[)）段\s])', raw_answer):
         raise ValueError(f'Module answer disagrees with whole paper: {unit.get("id")}')
     rows, headings = [], []
     for row in analysis:
@@ -196,28 +202,43 @@ def analysis_from(unit, expected_answer):
     return '\n\n'.join(rows), headings
 
 
-def build_candidate(paper_html=DEFAULT_CACHE / 'source.html',
-                    answers_pdf=DEFAULT_CACHE / '2026-06-CET6-1-answers.pdf',
-                    sections_dir=DEFAULT_CACHE / 'import-source-sections',
-                    source_file='2026-06-CET6-1.pdf', root=ROOT):
-    root = Path(root).resolve()
-    match = re.fullmatch(r'(\d{4})-(\d{2})-(CET[46])-([123])\.pdf', source_file)
+def source_urls(source_file):
+    match = PAPER_FILE.fullmatch(source_file)
     if not match:
         raise ValueError('Invalid source filename')
     year, month, level, version = match.groups()
     exam = f'{year}-{month}-{version}'
-    source_url = f'https://english-exam.lazynote.cn/{level.lower()}/paper/{exam}/'
+    base = f'https://english-exam.lazynote.cn/{level.lower()}'
+    urls = {'paper': f'{base}/paper/{exam}/'}
+    for name, slug in MODULE_SLUGS.items():
+        urls[name] = (f'{base}/sections/listening/{exam}/' if name == 'listening'
+                      else f'{base}/sections/{exam}/{slug}/')
+    return urls
+
+
+def build_candidate(paper_html=DEFAULT_CACHE / 'source.html',
+                    answers_pdf=DEFAULT_CACHE / '2026-06-CET6-1-answers.pdf',
+                    sections_dir=DEFAULT_CACHE / 'import-source-sections',
+                    source_file='2026-06-CET6-1.pdf', root=ROOT, *, shared_from=None, audio_starts=None):
+    root = Path(root).resolve()
+    urls = source_urls(source_file)
+    source_url = urls['paper']
     paper_html, answers_pdf, sections_dir = map(Path, (paper_html, answers_pdf, sections_dir))
     source = html.fromstring(paper_html.read_text(encoding='utf-8'))
     modules = {name: html.fromstring((sections_dir / f'{name}.html').read_text(encoding='utf-8'))
-               for name in MODULE_SLUGS}
+               for name in MODULE_SLUGS if name != 'listening' or not shared_from}
     # A cached module from another exam must never be silently accepted.
-    for name, module in [('whole-paper', source), *modules.items()]:
+    for name, module in [('paper', source), *modules.items()]:
         canonical = module.xpath('//link[@rel="canonical"]/@href')
-        if len(canonical) != 1 or exam not in canonical[0].split('/') or f'/{level.lower()}/' not in canonical[0]:
+        if len(canonical) != 1 or canonical[0].rstrip('/') != urls[name].rstrip('/'):
             raise ValueError(f'Wrong exam or missing canonical URL in {name}')
-    keys, pdf = answer_keys(source), PdfEvidence(answers_pdf)
-    if pdf.keys != keys:
+    if shared_from:
+        donor_url = urlsplit(source_urls(shared_from)['paper']).path + 'listening/'
+        if donor_url not in {urlsplit(a).path for a in source.xpath('//a/@href')} or select_class(source, 'lt-piece'):
+            raise ValueError('Shared listening source disagrees with the whole-paper HTML')
+    keys = answer_keys(source, shared=bool(shared_from))
+    pdf = PdfEvidence(answers_pdf, shared=bool(shared_from))
+    if pdf.keys != {n: letter for n, letter in keys.items() if not shared_from or n >= 26}:
         raise ValueError('Answer PDF and whole paper HTML keys disagree')
     evidence = []
 
@@ -230,10 +251,8 @@ def build_candidate(paper_html=DEFAULT_CACHE / 'source.html',
 
     add_evidence(paper_html, 'whole-paper-html', source_url)
     add_evidence(answers_pdf, 'answer-pdf')
-    for name, slug in MODULE_SLUGS.items():
-        url = (f'https://english-exam.lazynote.cn/{level.lower()}/sections/listening/{exam}/' if name == 'listening'
-               else f'https://english-exam.lazynote.cn/{level.lower()}/sections/{exam}/{slug}/')
-        add_evidence(sections_dir / f'{name}.html', f'{name}-analysis-html', url)
+    for name in modules:
+        add_evidence(sections_dir / f'{name}.html', f'{name}-analysis-html', urls[name])
 
     def question(number, kind, module_name, options=None):
         unit = by_id(modules[module_name], f'q-{number}')
@@ -269,6 +288,7 @@ def build_candidate(paper_html=DEFAULT_CACHE / 'source.html',
 
     groups = []
     pieces = source.xpath('//*[contains(concat(" ",normalize-space(@class)," ")," lt-piece ")]')
+    used_starts = set()
     for piece in pieces:
         identity = piece.get('id')
         numbers = [int(value.split('-')[1]) for value in piece.xpath('.//*[starts-with(@id,"qp-")]/@id')]
@@ -281,13 +301,23 @@ def build_candidate(paper_html=DEFAULT_CACHE / 'source.html',
             raise ValueError('Transcript paragraph numbers are incomplete')
         transcript_parts = [paragraph(node) for node in paras]
         pages = sorted({page for part in transcript_parts for page in pdf.corroborate(part)})
-        start = float(one(piece.xpath('.//*[@data-listen-seek]'), 'audio start').get('data-listen-seek'))
+        if audio_starts is None:
+            start = float(one(piece.xpath('.//*[@data-listen-seek]'), 'audio start (or supply audio_starts)').get('data-listen-seek'))
+        else:
+            key = str(numbers[0])
+            if key not in audio_starts:
+                raise ValueError(f'Missing audio start for question {key}')
+            start = audio_starts[key]
+            used_starts.add(key)
         groups.append({'title': f'Listening: Questions {numbers[0]} to {numbers[-1]}',
                        'group_type': 'listening', 'passage': 'Audio context required.',
                        'audio_start': start, 'transcript': '\n\n'.join(transcript_parts),
                        'evidence': {'module_id': identity, 'pdf_transcript_pages': pages,
                                     'transcript_paragraphs_corroborated_in_pdf': len(paras)},
                        'questions': [question(n, 'listening', 'listening') for n in numbers]})
+
+    if audio_starts is not None and set(audio_starts) != used_starts:
+        raise ValueError('Unexpected audio start outside the printed listening groups')
 
     bank_nodes = by_id(source, 'choices-part3-section-a').xpath('.//div[span[2]]')
     bank = [(compact(node[0].text_content()).strip(' )'), compact(node[1].text_content())) for node in bank_nodes]
@@ -310,8 +340,10 @@ def build_candidate(paper_html=DEFAULT_CACHE / 'source.html',
 
     matching = source.xpath('//*[starts-with(@id,"p-part3-section-b-")]//*[@data-pdh-letter]')
     labels = [node.get('data-pdh-letter') for node in matching]
-    if labels != list('ABCDEFGHIJKLM'):
-        raise ValueError('Expected all matching paragraphs A-M in order')
+    check_matching_labels(labels)
+    module_labels = modules['matching'].xpath('//*[@data-pdh-letter]/@data-pdh-letter')
+    if labels != module_labels:
+        raise ValueError('Matching paragraph labels disagree between the whole paper and its section')
     groups.append({'title': 'Section B: Matching', 'group_type': 'matching',
                    'passage': '\n\n'.join(f'{node.get("data-pdh-letter")}) {compact(node.text_content())}' for node in matching),
                    'audio_start': None, 'transcript': None,
@@ -330,77 +362,107 @@ def build_candidate(paper_html=DEFAULT_CACHE / 'source.html',
                  'limitations': ['Publisher-provided reference answers; not certified as official.',
                                  'No new word-by-word audio audit was performed.',
                                  'Analysis HTML preserves semantic boundaries; PDF corroborates listening stems/transcripts.']}
+    if shared_from:
+        candidate['shared_from'] = shared_from
     candidate['content_sha256'] = content_digest(candidate)
     candidate['validation'] = validate(candidate, root=root)
     return candidate
 
 
+def check_matching_labels(labels):
+    if len(labels) < 2 or labels != list(ascii_uppercase[:len(labels)]):
+        raise ValueError('Matching paragraph labels must run consecutively from A')
+
+
 def validate(candidate, *, root=ROOT, check_evidence=True):
-    if candidate.get('schema') != 1 or not re.fullmatch(r'\d{4}-\d{2}-CET[46]-[123]\.pdf', candidate.get('source_file', '')):
+    source = PAPER_FILE.fullmatch(candidate.get('source_file', ''))
+    if candidate.get('schema') != 1 or not source:
         raise ValueError('Invalid candidate schema/source_file')
     if candidate.get('content_sha256') != content_digest(candidate):
         raise ValueError('Candidate content digest changed')
     groups, seen, option_count = candidate.get('groups', []), [], 0
-    if len(groups) != 11 or [g['group_type'] for g in groups] != ['listening'] * 7 + ['cloze', 'matching', 'reading', 'reading']:
-        raise ValueError('A complete paper requires exactly 11 expected groups')
-    expected_listening = [(1, 4), (5, 8), (9, 11), (12, 15), (16, 18), (19, 21), (22, 25)]
+    shared = candidate.get('shared_from')
+    if shared is not None:
+        donor = PAPER_FILE.fullmatch(shared) if isinstance(shared, str) else None
+        if (not donor or donor.groups()[:3] != source.groups()[:3]
+                or donor[4] == source[4] or '-' in donor[4]):
+            raise ValueError('Shared listening requires a different single set from the same session and level')
+    structured = candidate.get('format') == 'groups'
+    kinds = [g['group_type'] for g in groups]
+    listening_count = kinds.count('listening')
+    if (shared and listening_count) or (not shared and not listening_count):
+        raise ValueError('Supply either printed listening groups or a shared source')
+    if kinds != ['listening'] * listening_count + ['cloze', 'matching', 'reading', 'reading']:
+        raise ValueError('Expected listening or a shared source, then cloze, matching and two reading groups')
+    next_number = 26 if shared else 1
+    last_start = -1
     for index, group in enumerate(groups):
         kind, questions = group['group_type'], group.get('questions', [])
         nums = [question['q_number'] for question in questions]
         if any(isinstance(n, bool) or not isinstance(n, int) for n in nums):
             raise ValueError('Question numbers must be integers')
-        expected = list(range(*((expected_listening[index][0], expected_listening[index][1] + 1) if index < 7
-                                else {7: (26, 36), 8: (36, 46), 9: (46, 51), 10: (51, 56)}[index])))
-        if nums != expected:
+        expected = list(range(next_number, next_number + len(nums)))
+        if kind != 'listening':
+            first, last = ((26, 35), (36, 45), (46, 50), (51, 55))[index - listening_count]
+            expected = list(range(first, last + 1))
+        if not nums or nums != expected or nums[0] != next_number or (kind == 'listening' and nums[-1] > 25):
             raise ValueError(f'Question range incomplete or duplicated: group {index + 1}')
+        next_number = nums[-1] + 1
         if not isinstance(group.get('title'), str) or not group['title'].strip() or not isinstance(group.get('passage'), str) or not group['passage'].strip():
             raise ValueError('Missing group title/passage')
         if kind == 'listening':
             start = group.get('audio_start')
-            if isinstance(start, bool) or not isinstance(start, (int, float)) or not math.isfinite(start) or start < 0:
+            if isinstance(start, bool) or not isinstance(start, (int, float)) or not math.isfinite(start) or start < 0 or start <= last_start:
                 raise ValueError('Invalid listening start')
+            last_start = start
             transcript = group.get('transcript')
-            if not isinstance(transcript, str) or len(transcript) < 100 or re.search(r'[\u4e00-\u9fff]', transcript):
+            if not isinstance(transcript, str) or not transcript.strip():
+                raise ValueError('Incomplete listening transcript')
+            if not structured and (len(transcript) < 100 or re.search(r'[\u4e00-\u9fff]', transcript)):
                 raise ValueError('Incomplete/non-English listening transcript')
         elif kind == 'cloze':
             if [int(n) for n in re.findall(r'__(\d+)__', group['passage'])] != list(range(26, 36)):
                 raise ValueError('Cloze passage blank boundaries are incomplete')
         elif kind == 'matching':
-            if re.findall(r'(?m)^([A-Z])\)', group['passage']) != list('ABCDEFGHIJKLM'):
-                raise ValueError('Matching paragraph labels must be A-M')
+            labels = re.findall(r'(?m)^([A-Z])\)', group['passage'])
+            check_matching_labels(labels)
         for question in questions:
             number, options = question['q_number'], question.get('options', {})
             for field in ('content', 'explanation', 'section'):
                 value = question.get(field)
                 if not isinstance(value, str) or not value.strip() or '\ufffd' in value or 'https://english-exam.' in value or '在线使用效果更好' in value:
                     raise ValueError(f'Incomplete or contaminated {field}: {number}')
-            if len(question['explanation']) < 80 or question['explanation'].count('【答案】') != 1:
+            if not structured and (len(question['explanation']) < 80 or question['explanation'].count('【答案】') != 1):
                 raise ValueError(f'Incomplete analysis boundary: {number}')
-            if kind == 'listening' and not question['content'].endswith('?'):
+            if not structured and kind == 'listening' and not question['content'].endswith('?'):
                 raise ValueError(f'Missing real listening question: {number}')
             expected_labels = set('ABCDEFGHIJKLMNO') if kind == 'cloze' else (set() if kind == 'matching' else set('ABCD'))
-            if set(options) != expected_labels or any(not isinstance(text, str) or not text.strip() or '\ufffd' in text for text in options.values()):
+            if not isinstance(options, dict) or set(options) != expected_labels or any(not isinstance(text, str) or not text.strip() or '\ufffd' in text for text in options.values()):
                 raise ValueError(f'Invalid option labels/text: {number}')
             if kind == 'cloze' and options != questions[0]['options']:
                 raise ValueError('Cloze bank differs between blanks')
-            allowed = set('ABCDEFGHIJKLM') if kind == 'matching' else set(options)
+            allowed = set(labels) if kind == 'matching' else set(options)
             if question.get('correct_answer') not in allowed:
                 raise ValueError(f'Answer not in current options/paragraphs: {number}')
             seen.append(number)
             option_count += len(options)
-    if seen != list(range(1, 56)):
-        raise ValueError('Paper must contain exactly questions 1-55')
+    first_number = 26 if shared else 1
+    if seen != list(range(first_number, 56)):
+        raise ValueError(f'Paper must contain exactly questions {first_number}–55')
     evidence = candidate.get('evidence', [])
     if check_evidence:
         root = Path(root).resolve(strict=True)
-        if {item['kind'] for item in evidence} != {'whole-paper-html', 'answer-pdf', *[f'{n}-analysis-html' for n in MODULE_SLUGS]}:
+        required = {'questions-json', 'answer-pdf'} if structured else {
+            'whole-paper-html', 'answer-pdf',
+            *(f'{n}-analysis-html' for n in MODULE_SLUGS if n != 'listening' or not shared)}
+        if {item['kind'] for item in evidence} != required:
             raise ValueError('Missing source evidence')
         for item in evidence:
             path = (root / item['path']).resolve(strict=True)
             if not path.is_relative_to(root) or sha256(path) != item['sha256']:
                 raise ValueError('Source evidence changed or left workspace')
-    return {'questions': 55, 'groups': 11, 'options': option_count,
-            'listening_questions': 25, 'cloze_questions': 10,
+    return {'questions': len(seen), 'groups': len(groups), 'options': option_count,
+            'listening_questions': 0 if shared else 25, 'cloze_questions': 10,
             'matching_questions': 10, 'reading_questions': 10,
             'all_answers_and_explanations_present': True}
 
@@ -420,7 +482,7 @@ def _existing_matches(conn, candidate):
     own_questions = conn.execute('SELECT count(*) FROM question WHERE source_file=?', (source,)).fetchone()[0]
     if not actual and not own_questions:
         return False
-    if len(actual) != 11 or own_questions != 55:
+    if len(actual) != len(candidate['groups']) or own_questions != sum(len(g['questions']) for g in candidate['groups']):
         raise ValueError('Existing source is partial or conflicts; it will not be overwritten')
     for row, expected in zip(actual, candidate['groups']):
         if any(row[field] != expected.get(field) for field in GROUP_FIELDS):
@@ -429,13 +491,16 @@ def _existing_matches(conn, candidate):
         if len(questions) != len(expected['questions']):
             raise ValueError('Existing source question range differs')
         for question, expected_question in zip(questions, expected['questions']):
-            opts = dict(conn.execute('SELECT label,text FROM option WHERE question_id=? ORDER BY label', (question['id'],)))
+            choices = conn.execute('SELECT label,text FROM option WHERE question_id=? ORDER BY label', (question['id'],)).fetchall()
+            opts = dict(choices)
+            if len(opts) != len(choices):
+                raise ValueError('Existing source has duplicate option labels')
             if question['source_file'] != source or any(question[field] != expected_question[field] for field in QUESTION_FIELDS) or opts != expected_question['options']:
                 raise ValueError('Existing source question differs; it will not be overwritten')
     return True
 
 
-def apply(database, candidate, *, dry_run=True, root=ROOT):
+def apply(database, candidate, *, dry_run=True, root=ROOT, resources=None):
     """Append a complete reviewed candidate; default is a read-only dry run."""
     validation = validate(candidate, root=root)
     database = Path(database).resolve(strict=True)
@@ -451,7 +516,7 @@ def apply(database, candidate, *, dry_run=True, root=ROOT):
         before = _snapshot(conn, limits)
         schema = tuple(tuple(row) for row in conn.execute('SELECT type,name,tbl_name,sql FROM sqlite_master ORDER BY type,name'))
         exists = _existing_matches(conn, candidate)
-        result.update(already_present=exists, pending_questions=0 if exists else 55)
+        result.update(already_present=exists, pending_questions=0 if exists else validation['questions'])
         if not dry_run and not exists:
             stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
             backup = database.with_name(database.name + f'.bak-{stamp}-lazynote-import')
@@ -481,17 +546,18 @@ def apply(database, candidate, *, dry_run=True, root=ROOT):
             if not _existing_matches(conn, candidate):
                 raise RuntimeError('Inserted source readback failed')
             after = _snapshot(conn)
-            expected = {'question_group': 11, 'question': 55, 'option': validation['options'], 'user_history': 0, 'wrong_question': 0}
+            expected = {'question_group': validation['groups'], 'question': validation['questions'], 'option': validation['options'], 'user_history': 0, 'wrong_question': 0}
             if any(after[table]['rows'] != before[table]['rows'] + expected[table] for table in TABLES):
                 raise RuntimeError('Unexpected inserted rows, possibly from a trigger')
-            result.update(inserted_questions=55, inserted_groups=11, inserted_options=validation['options'])
+            result.update(inserted_questions=validation['questions'], inserted_groups=validation['groups'], inserted_options=validation['options'])
         if _snapshot(conn, limits) != before:
             raise RuntimeError('Existing rows changed; rollback')
         if tuple(tuple(row) for row in conn.execute('SELECT type,name,tbl_name,sql FROM sqlite_master ORDER BY type,name')) != schema:
             raise RuntimeError('Schema changed; rollback')
         if conn.execute('PRAGMA integrity_check').fetchone()[0] != 'ok' or conn.execute('PRAGMA foreign_key_check').fetchall():
             raise RuntimeError('Database integrity check failed')
-        conn.commit()
+        with resources() if resources else nullcontext():
+            conn.commit()
         result['existing_rows_unchanged'] = True
         return result
     except Exception:

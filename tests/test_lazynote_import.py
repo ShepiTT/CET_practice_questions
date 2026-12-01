@@ -247,3 +247,10 @@ def test_apply_cli_requires_explicit_database(monkeypatch, tmp_path):
     monkeypatch.setattr('sys.argv', ['import_lazynote_paper.py', '--output', str(tmp_path / 'candidate.json'), '--apply'])
     with pytest.raises(SystemExit):
         importer.main()
+
+
+def test_matching_answer_with_chinese_paragraph_marker():
+    text, _ = importer.analysis_from(analysis_node(40, answer='P段（强锚点）'), 'P')
+    assert 'P段' in text
+    with pytest.raises(ValueError, match='disagrees'):
+        importer.analysis_from(analysis_node(40, answer='P段（强锚点）'), 'A')

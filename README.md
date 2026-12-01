@@ -106,6 +106,18 @@ python app.py
 
 在浏览器打开 [http://127.0.0.1:5000](http://127.0.0.1:5000)。启动时会初始化 SQLite，并尝试导入尚未入库的 PDF；已有题目不会重新解析。解析扫描版 PDF 还需要相应 OCR 缓存或维护工具，不保证仅重新解析 PDF 就能重建全部人工校对结果。
 
+### 添加新试卷
+
+四级、六级共用一个导入命令。对于懒笔记格式，按试卷名称新建一份 JSON 配置，指定独立录音或共享来源。加上 `--fetch-source` 即可获取整卷 PDF、答案 PDF 和题型页面。下面的配置对应已收录的试卷，可用于验证本地环境。
+
+```bash
+python -m pip install -r requirements.txt lxml "PyMuPDF>=1.24,<2" "mutagen>=1.47,<2"
+python import_paper.py papers/2026-06-CET6-2.json --fetch-source
+python import_paper.py papers/2026-06-CET6-2.json --apply
+```
+
+第一条导入命令预览新增题数和文件，带 `--apply` 的命令写入题库。其他来源也可以用本地 PDF、MP3 和结构化题目 JSON 导入。[导入说明与数据格式](docs/import-paper.md)
+
 ### 补充或同步资料
 
 需要补充四级、六级试卷、答案 PDF 和音频时运行：
@@ -172,13 +184,13 @@ CET_practice_questions/
 运行自动化测试：
 
 ```bash
-python -m pip install pytest lxml numpy beautifulsoup4 PyMuPDF
+python -m pip install pytest lxml numpy beautifulsoup4 PyMuPDF mutagen
 python -m pytest tests -q
 ```
 
 文本排版的 JavaScript 测试还会使用本机 Node.js；未安装时对应测试会跳过。
 
-启动本地网站后，可只读验证 10 份共享听力的 250 个题位、实际选项与答案来源，以及音频分段请求：
+启动本地网站后，可只读验证当前共享映射中每套卷的 25 个听力题位、选项、答案来源和音频分段请求：
 
 ```bash
 python scripts/validate_shared_listening.py

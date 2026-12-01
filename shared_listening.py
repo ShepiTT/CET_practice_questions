@@ -67,7 +67,8 @@ def reference_for(filename, references, audio_dir):
     target_match = PAPER.fullmatch(filename)
     source_match = PAPER.fullmatch(source) if isinstance(source, str) else None
     if (not target_match or not source_match or target_match[1] != source_match[1]
-            or target_match[2] not in ('3', '2-3') or source_match[2] not in ('1', '2')
+            or filename == source or target_match[2] not in ('1', '2', '3', '2-3')
+            or source_match[2] not in ('1', '2', '3')
             or source in references):
         return failed('共享来源与本卷的考试场次或等级不一致，请核对来源。')
     expected = entry.get('audio_sha256', '')
@@ -87,32 +88,42 @@ def reference_for(filename, references, audio_dir):
         except OSError:
             return failed('本卷省略说明暂不可用，请检查原 PDF。')
 
-    groups = (QuestionGroup.query.filter_by(source_file=source, group_type='listening')
+    try:
+        groups, fingerprints = listening_source(QuestionGroup.query, source)
+    except ValueError as exc:
+        return failed(str(exc))
+    for name, value in fingerprints.items():
+        if entry.get(name) and entry[name] != value:
+            return failed('共享来源的题目内容已变化，需重新核对选项和答案。')
+    result.update(enabled=True, question_count=25, groups=groups, error=None)
+    return result
+
+
+def listening_source(query, source):
+    """Check the donor rows with the same rules during import and playback."""
+    groups = (query.filter_by(source_file=source, group_type='listening')
               .options(selectinload(QuestionGroup.questions).selectinload(Question.options)).all())
     groups.sort(key=lambda g: min((q.q_number for q in g.questions if isinstance(q.q_number, int)), default=999))
     questions = sorted((q for g in groups for q in g.questions), key=lambda q: (q.q_number or 0, q.id))
     if [q.q_number for q in questions] != list(range(1, 26)):
-        return failed('共享来源的听力题号不完整，需先核齐第 1–25 题。')
+        raise ValueError('共享来源的听力题号不完整，需先核齐第 1–25 题。')
     question_rows, option_rows = [], []
     for group in groups:
         if (not group.questions or not (group.transcript or '').strip()
                 or group.audio_start is None or not math.isfinite(group.audio_start) or group.audio_start < 0):
-            return failed('共享来源的原文或播放起点不完整，需先核对材料。')
+            raise ValueError('共享来源的原文或播放起点不完整，需先核对材料。')
         title = re.search(r'Questions (\d+) to (\d+)', group.title or '')
         if not title or [q.q_number for q in group.questions] != list(range(int(title[1]), int(title[2])+1)):
-            return failed('共享来源的题组范围与实际题号不一致。')
+            raise ValueError('共享来源的题组范围与实际题号不一致。')
     for question in questions:
         options = sorted(question.options, key=lambda o: (o.label, o.id))
         if (question.source_file != source or not (question.content or '').strip()
                 or not (question.explanation or '').strip() or question.correct_answer not in tuple('ABCD')
                 or [o.label for o in options] != list('ABCD')
                 or any(not o.text.strip() for o in options)):
-            return failed('共享来源的选项、答案或解析不完整，请先完成核验。')
+            raise ValueError('共享来源的选项、答案或解析不完整，请先完成核验。')
         question_rows.append({column.name: getattr(question, column.name) for column in question.__table__.columns})
         option_rows.extend({column.name: getattr(option, column.name) for column in option.__table__.columns}
                            for option in options)
-    for name, rows in (('question_rows_sha256', question_rows), ('option_rows_sha256', option_rows)):
-        if entry.get(name) and entry[name] != rows_hash(rows):
-            return failed('共享来源的题目内容已变化，需重新核对选项和答案。')
-    result.update(enabled=True, question_count=25, groups=groups, error=None)
-    return result
+    return groups, {'question_rows_sha256': rows_hash(question_rows),
+                    'option_rows_sha256': rows_hash(option_rows)}
