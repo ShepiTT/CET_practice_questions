@@ -66,8 +66,12 @@ def validate(base_url, database):
             assert [o['label'] for o in options] == list('ABCD')
             assert [b['data-label'] for b in item.select('button.mcq-btn')] == list('ABCD')
             for option in options:
-                actual = item.select_one(f'button[data-label="{option["label"]}"] span').get_text(' ', strip=True)
-                assert normalized(actual) == normalized(option['text']), (target, question['q_number'], option['label'])
+                label = option['label']
+                choice = item.select_one(f'button[data-label="{label}"] .choice__text')
+                spoken_label = choice.select_one('.visually-hidden')
+                assert spoken_label.get_text(strip=True) == f'{label}.'
+                spoken_label.decompose()
+                assert normalized(choice.get_text()) == normalized(option['text']), (target, question['q_number'], option['label'])
             with urllib.request.urlopen(base_url+f'/answer/{question["id"]}', timeout=20) as response:
                 answer = json.load(response)
             assert answer == {'correct_answer': question['correct_answer'], 'explanation': question['explanation']}
@@ -85,7 +89,7 @@ def validate(base_url, database):
             with (ROOT/'data/audio'/source.replace('.pdf', '.mp3')).open('rb') as stream:
                 assert response.read() == stream.read(32)
         results.append({'selected_paper': target, 'actual_listening_source': source,
-                        'listening_question_count': 25, 'group_count': len(controls),
+                        'listening_question_count': len(source_ids), 'group_count': len(controls),
                         'source_question_ids': sorted(source_ids), 'historical_unfilled_variant_numbers': gap,
                         'nonlistening_ids_unchanged': True, 'notice_visible': True,
                         'options_and_readonly_answers_exact': True, 'audio_range_status': 206})
@@ -103,12 +107,12 @@ def validate(base_url, database):
         sampling.append({'path': path, 'old_alias_listening_excluded': True})
     after = database_state(conn)
     assert before == after
-    assert len(results) == 9 and old_missing == 25
+    assert results and len(results) == len(config['references'])
     assert conn.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
     assert not list(conn.execute('PRAGMA foreign_key_check'))
     return {'created_at_utc': datetime.now(timezone.utc).isoformat(), 'database': str(database),
             'database_sha256': digest(database), 'configuration_sha256': digest(config_path),
-            'summary': {'omitted_papers_resolved_for_practice': len(results), 'displayed_listening_positions': 225,
+            'summary': {'omitted_papers_resolved_for_practice': len(results), 'displayed_listening_positions': sum(r['listening_question_count'] for r in results),
                         'previous_missing_display_positions_covered': old_missing,
                         'remaining_display_listening_gaps': 0, 'source_group_count': sum(r['group_count'] for r in results),
                         'original_variant_option_orders_restored': 0, 'database_unchanged_by_readback': True,
@@ -122,7 +126,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--base-url', default='http://127.0.0.1:5000')
     parser.add_argument('--database', type=Path, default=ROOT/'instance/cet4_v2.db')
-    parser.add_argument('--output', type=Path, default=ROOT/'reports/shared-listening-live-validation-20261109.json')
+    parser.add_argument('--output', type=Path, default=ROOT/'reports/shared-listening-live-validation.json')
     args = parser.parse_args()
     if not args.output.resolve().is_relative_to(ROOT/'reports'):
         parser.error('--output must be a report path')

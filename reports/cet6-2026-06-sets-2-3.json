@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-01",
+  "base_commit": "d9d041500fbe960f59a60c98de39d28905076df0",
+  "papers": {
+    "2026-06-CET6-2": {
+      "source_url": "https://english-exam.lazynote.cn/cet6/paper/2026-06-2/",
+      "assets": {
+        "data/2026-06-CET6-2.pdf": {
+          "source_url": "https://downloads.lazynote.cn/cet6/2026-06-2/%E8%8B%B1%E8%AF%AD%E5%85%AD%E7%BA%A72026%E5%B9%B46%E6%9C%88%E7%AC%AC2%E5%A5%97%E7%9C%9F%E9%A2%98%EF%BC%88%E6%95%B4%E5%8D%B7%EF%BC%89.pdf",
+          "sha256": "ce0459fff4a8f94ea4ca2d81f65af668018696169ea9840a7ff4e23abecd5dcf"
+        },
+        "data/answers/2026-06-CET6-2.pdf": {
+          "source_url": "https://downloads.lazynote.cn/cet6/2026-06-2/%E8%8B%B1%E8%AF%AD%E5%85%AD%E7%BA%A72026%E5%B9%B46%E6%9C%88%E7%AC%AC2%E5%A5%97%E7%9C%9F%E9%A2%98%E5%8F%8A%E7%AD%94%E6%A1%88%E8%A7%A3%E6%9E%90%EF%BC%88%E6%95%B4%E5%8D%B7%EF%BC%89.pdf",
+          "sha256": "cee4c438657525ee2c0394e8c4d5a8b47ea8183100e1c61fa8c0c32257ab82c5"
+        },
+        "data/audio/2026-06-CET6-2.mp3": {
+          "source_url": "https://eol.nju.edu.cn/cet6/papers/2026%E5%B9%B46%E6%9C%88%E8%8B%B1%E8%AF%AD%E5%85%AD%E7%BA%A7%E5%90%AC%E5%8A%9B%EF%BC%88%E7%AC%AC2%E5%A5%97%EF%BC%89.mp3",
+          "sha256": "371a41a95fabd02e2f48dbbae524733e73300ec52a709413864d6a9918b557a6"
+        }
+      },
+      "independent_reference": "https://eol.nju.edu.cn/cet6/papers/202606-2.html",
+      "stored_questions": 55,
+      "playable_questions": 55,
+      "groups_added": 11,
+      "options_added": 290,
+      "listening_start_seconds_by_first_question": {
+        "1": 36.4,
+        "5": 219.5,
+        "9": 444.4,
+        "12": 632.3,
+        "16": 852.4,
+        "19": 1076.4,
+        "22": 1321.8
+      },
+      "timing_method": "Located all seven spoken group announcements and opening transcript phrases in the distributed MP3 using word timestamps. Starts allow a short lead-in before each announcement."
+    },
+    "2026-06-CET6-3": {
+      "source_url": "https://english-exam.lazynote.cn/cet6/paper/2026-06-3/",
+      "assets": {
+        "data/2026-06-CET6-3.pdf": {
+          "source_url": "https://downloads.lazynote.cn/cet6/2026-06-3/%E8%8B%B1%E8%AF%AD%E5%85%AD%E7%BA%A72026%E5%B9%B46%E6%9C%88%E7%AC%AC3%E5%A5%97%E7%9C%9F%E9%A2%98%EF%BC%88%E6%95%B4%E5%8D%B7%EF%BC%89.pdf",
+          "sha256": "04fff9d0b7e2960fab9045f9336ebf376aa41f8ef89f6fe0ce517f52979735d1"
+        },
+        "data/answers/2026-06-CET6-3.pdf": {
+          "source_url": "https://downloads.lazynote.cn/cet6/2026-06-3/%E8%8B%B1%E8%AF%AD%E5%85%AD%E7%BA%A72026%E5%B9%B46%E6%9C%88%E7%AC%AC3%E5%A5%97%E7%9C%9F%E9%A2%98%E5%8F%8A%E7%AD%94%E6%A1%88%E8%A7%A3%E6%9E%90%EF%BC%88%E6%95%B4%E5%8D%B7%EF%BC%89.pdf",
+          "sha256": "bb41f5104dff1da178ff2d343283f9d0c2007868fe6fbc1cdfff3264950d4f04"
+        },
+        "data/audio/2026-06-CET6-3.mp3": {
+          "shared_file": "data/audio/2026-06-CET6-1.mp3",
+          "sha256": "b66f7052b1b54953a26f21847f6969b657382a6f7ee27dd7a7005983b28646a5",
+          "omission_notice_pdf_page": 1
+        }
+      },
+      "independent_reference": "https://eol.nju.edu.cn/cet6/papers/202606-3.html",
+      "stored_questions": 30,
+      "playable_questions": 55,
+      "groups_added": 4,
+      "options_added": 190,
+      "shared_listening": "Q1–25 use the existing set 1 question IDs, options, answer order and recording. Q26–55 are from set 3.",
+      "reference_disagreement": {
+        "question": 50,
+        "distributed_answer_pdf": "D",
+        "independent_reference": "B",
+        "practice_grading": "D",
+        "learner_visible_note": true
+      }
+    }
+  },
+  "database": {
+    "before": {
+      "question": 5064,
+      "question_group": 1072,
+      "option": 26868,
+      "user_history": 0,
+      "wrong_question": 0
+    },
+    "after": {
+      "question": 5149,
+      "question_group": 1087,
+      "option": 27348,
+      "user_history": 0,
+      "wrong_question": 0
+    },
+    "seed_sha256": "5b34c359861a1d1af3b2bb7778c2fadb310554e7f437bad850acbdef1ec3d4bc"
+  },
+  "checks": [
+    "Checked the 85 new answers against the matching answer PDFs and individual section explanations. All original database rows were preserved.",
+    "Checked all 110 displayed answer positions against the Nanjing University practice pages; only set 3 Q50 differed.",
+    "Opened all three June 2026 CET-6 practice pages. On a disposable seed copy, submitted each of the 110 answers in sets 2 and 3, including P for set 3 Q40.",
+    "Verified seven audio controls and HTTP byte-range playback on both new pages. Upgrading a copy of the previous seed twice retained practice and wrong-answer records.",
+    "All 378 repository tests passed. The shared-listening HTTP validator checked 250 listening positions across 10 papers."
+  ]
+}
