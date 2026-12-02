@@ -1,18 +1,30 @@
-# CET-4 / CET-6 英语真题刷题系统
+<div align="center">
+  <img src="static/favicon.svg" width="80" alt="CET Practice 图标">
+  <h1>英语四六级真题练习 · CET Practice</h1>
+  <p>在自己的电脑上做四六级真题，听力可以反复听，做错的题下次接着练。</p>
+  <p>历年真题 · 专项练习 · 听力分组播放 · 错题复习</p>
+  <p>
+    <a href="https://github.com/ShepiTT/CET_practice_questions/releases/latest">下载最新版</a> ·
+    <a href="#界面展示">看界面</a> ·
+    <a href="#快速开始">本地开发</a> ·
+    <a href="#验证与维护">开发说明</a>
+  </p>
+  <p><a href="README.en.md">🌐 English</a></p>
+</div>
 
-在浏览器里练习大学英语四、六级真题：按卷做题、集中练专项、播放听力、查看解析，并把做错的题留到下次复习。基于 Python Flask 与 SQLite，可在本地运行。
+![CET Practice 首页，可从这里选择真题试卷或按题型练习](docs/images/home.jpg)
 
 ## 下载与使用
 
-**主分支已收录 2026 年 6 月四级、六级各三套真题。** 每套可练 55 道客观题。两个等级的第 1、2 套各有独立听力，第 3 套按卷面说明与同等级第 1 套共用听力。[下载主分支源码与试卷](https://github.com/ShepiTT/CET_practice_questions/archive/refs/heads/main.zip)
+**想练 2026 年 6 月的全部六套真题，可以下载主分支源码。** 主分支共收录 99 套、5,289 道题。2026 年 6 月四级和六级各有三套，每套可练 55 道客观题。两个等级的第 3 套均按卷面说明使用同等级第 1 套的听力。
 
-Windows 发布版本：**1.2.1**。本次补全 2020 年 12 月六级第 1 套第 26 题的解析末句，沿用下方展示的界面与常规数字字体。两个程序包适用于 Windows 10/11 x64，均为未签名便携版，解压后使用，无需安装 Python。
+**双击即可使用的 Windows 版为 v1.2.1**，内含 94 套、5,064 道题，其中 2026 年 6 月收录了六级第 1 套。两个下载包均适用于 Windows 10/11 x64，解压后即可运行。
 
 | 版本 | 下载 | 使用方式 |
 | --- | --- | --- |
 | Windows 桌面程序 | [桌面版 ZIP](https://github.com/ShepiTT/CET_practice_questions/releases/download/v1.2.1/cet-practice-1.2.1-windows-desktop-x64.zip)（834.9 MB） | 解压完整目录，双击 `CETPractice.exe`，在独立窗口中刷题；需要系统 Edge WebView2 和 .NET 运行环境。 |
 | Windows 网页启动器 | [网页启动器 ZIP](https://github.com/ShepiTT/CET_practice_questions/releases/download/v1.2.1/cet-practice-1.2.1-windows-web-launcher-x64.zip)（834.9 MB） | 解压完整目录，双击 `CETPractice-Web.exe`，使用默认浏览器刷题；附带控制窗，可重新打开页面或退出服务。 |
-| 源码 | [下载 1.2.1 源码](https://github.com/ShepiTT/CET_practice_questions/archive/refs/tags/v1.2.1.zip) | 按下方“快速开始”安装 Python 依赖并启动。 |
+| 主分支源码与试卷 | [下载主分支 ZIP](https://github.com/ShepiTT/CET_practice_questions/archive/refs/heads/main.zip) | 按下方「快速开始」安装 Python 依赖并启动。 |
 
 两个程序包都包含题库、94 个 MP3 及对应试卷、答案 PDF，页面样式和脚本也随包提供，可以离线练习。请保留解压后的完整目录，**不要只拷贝 EXE**。
 
@@ -20,19 +32,13 @@ Windows 发布版本：**1.2.1**。本次补全 2020 年 12 月六级第 1 套�
 
 关闭网页浏览器不会停止本地服务，用完请在网页启动器控制窗中点击“关闭服务”。桌面版缺少 WebView2 时，可从[微软官网下载运行环境](https://developer.microsoft.com/microsoft-edge/webview2/)，或使用网页启动器版。
 
-版本说明和附件见 [Release 页面](https://github.com/ShepiTT/CET_practice_questions/releases/tag/v1.2.1)，下载后可使用 [SHA-256 校验文件](https://github.com/ShepiTT/CET_practice_questions/releases/download/v1.2.1/SHA256SUMS.txt) 核对文件。程序运行和自动化检查不代表全库逐题人工验收；内容核验范围见下方“数据状态与使用范围”。
+两个 Windows 包均为未签名便携版，可用发布页的校验文件核对下载。配套源码也可按版本单独下载。[v1.2.1 发布说明](https://github.com/ShepiTT/CET_practice_questions/releases/tag/v1.2.1) · [SHA-256 校验文件](https://github.com/ShepiTT/CET_practice_questions/releases/download/v1.2.1/SHA256SUMS.txt) · [v1.2.1 源码](https://github.com/ShepiTT/CET_practice_questions/archive/refs/tags/v1.2.1.zip)
 
 打包与启动检查见 [Windows 版验证记录](reports/windows-release-validation-1.2.1.json)，公开附件大小、SHA-256 和匿名访问核验见 [下载校验记录](https://github.com/ShepiTT/CET_practice_questions/blob/main/reports/windows-release-publication-1.2.1.json)。本次单题解析更正的原 PDF 页码、哈希与改动范围见 [Q26 解析复核记录](reports/q3253-explanation-correction-20261110.json)。
 
 ## 界面展示
 
-以下为实际运行截图。1.2.1 的界面未变，这些截图仍适用于当前版本。首页统计、年份、题号与听力时间采用常规数字字体；Windows 优先使用微软雅黑。页面提供答题进度、题号定位与可收起的原文和解析。
-
-### 首页 · 选择等级与试卷
-
-按四级、六级和考试场次找到试卷，也可以直接进入专项练习或错题集。
-
-![四、六级刷题系统首页](docs/images/home.jpg)
+首页可按四级、六级和考试场次选卷。进入练习后，可用答题卡跳到指定题目，或展开听力原文与答案解析。
 
 ### 专项刷题 · 按题型集中练习
 
